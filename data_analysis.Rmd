@@ -1,0 +1,148 @@
+---
+title: "Data Analysis - Revenue/Costs"
+output: html_document
+date: "2026-06-27"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+library(googledrive)
+library(googlesheets4)
+library(ggplot2)
+library(tidyverse)
+library(magrittr)
+library(janitor)
+```
+
+```{r}
+# define variables and constants
+gs = '1NQkayntb9HEcTWjk78FIk3-WcXGnA1_QyVWsmxFwQ7A'
+
+# change to whatever year you want to look at
+current_year = '2026'
+```
+
+```{r}
+# read in data
+# drive_auth()
+# gs4_auth(token = drive_token())
+df <- read_sheet(ss = gs, sheet = current_year) %>% clean_names()
+df$date %<>% as.Date()
+
+# separate out sales vs. purchases
+sales <- df %>% filter(transaction_type == "sale")
+purchases <- df %>% filter(transaction_type == "purchase")
+```
+
+```{r}
+# total revenue, expenses, and net
+
+# revenue
+rev <- sum(df$payment_revenue)
+
+# expenses
+exp <- sum(df$deposit_expenses)
+
+# net
+net <- rev - exp
+
+# double check
+total <- sum(df$total)
+
+#print(c(net, total))
+
+print(paste0("Your total year-to-date revenue for ", current_year, " is $", rev, ", and your total expenses to date are $", exp, " for a total net profit of $", net, "."))
+```
+
+```{r}
+# average revenue per sale
+mean_rev <- mean(sales$payment_revenue, na.rm = T)
+
+# average shipping cost per sale
+mean_ship <- mean(sales$deposit_expenses, na.rm = T)
+
+print(paste0("For your ", current_year, " sales, you generated an average of $", round(mean_rev,2), " in revenue per sale and spent an average of $", round(mean_ship, 2), " for shipping per sale, for an average net profit of $", round(mean_rev - mean_ship, 2), " per sale."))
+```
+
+```{r}
+# sales by date
+sales_by_date <- sales %>% 
+  group_by(date) %>% 
+  summarise(revenue = sum(payment_revenue),
+            expenses = sum(deposit_expenses),
+            net_sales = revenue - expenses)
+
+ggplot(sales_by_date, aes(x = date, y = net_sales)) +
+  geom_line() +
+  scale_x_date(
+    date_breaks = "1 month",       # Fills axis with ticks every month
+    date_minor_breaks = "1 week",   # Fills minor gridlines every week
+    date_labels = "%b %Y"          # Formats label text (e.g., "Jan 2026")
+  ) +
+  labs(title = "Cooked Earth Net Sales - 2026 YTD")
+
+sales_by_month <- sales %>% 
+  mutate(month = month(date, label = TRUE)) %>%
+  group_by(month) %>% 
+  summarise(revenue = sum(payment_revenue),
+            expenses = sum(deposit_expenses),
+            net_sales = revenue - expenses)
+
+ggplot(sales_by_month, aes(x = month, y = net_sales)) +
+  geom_line(group = 1) +
+  geom_point() +
+  scale_x_discrete() +
+  #ylim(0,6000) +
+  scale_y_continuous(limits = c(0,6000), 
+                     breaks = c(0,1000,2000,3000,4000,5000,6000),
+                     ) +
+  labs(title = "Cooked Earth Net Sales - 2026 YTD", y = "net sales")
+```
+
+```{r}
+# sales by account
+sales_by_account <- sales %>%
+  group_by(account) %>%
+  summarise(n = n()) %>%
+  replace_na(list(account = "other"))
+
+replace_na()
+
+data <- data.frame(
+  group=LETTERS[1:5],
+  value=c(13,7,9,21,2)
+)
+
+# Basic piechart
+ggplot(sales_by_account, aes(x="", y=n, fill=account)) +
+  geom_bar(stat="identity", width=1, color = "white") +
+  coord_polar("y", start=0) +
+  theme_void() +
+  #geom_text(aes(label = n), position = position_stack(vjust = 0.5)) +
+  scale_fill_brewer(palette="Set1") +
+  labs(title = "Sales by Account Type - 2026 YTD")
+
+ggplot(data, aes(x="", y=value, fill=group)) +
+  geom_bar(stat="identity", width=1, color="white") +
+  coord_polar("y", start=0) +
+  
+  theme_void() # remove background, grid, numeric labels
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+
